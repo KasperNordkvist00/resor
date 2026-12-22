@@ -19,3 +19,5 @@ Resesidor för familj och vänner: egna konton, Mina resor, Följer, delning via
 
 ## Test
 `node test/unit.mjs`, `node test/sql.mjs`, `node test/chat.mjs`, `node test/ui.mjs`, `node test/konton.mjs`
+
+Kör `node test/version.mjs` före varje commit, så att webbläsare hämtar de nya filerna.
