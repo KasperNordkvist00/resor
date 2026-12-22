@@ -5,7 +5,7 @@ const q=new URLSearchParams(location.search),token=(location.hash.match(/^#d=([a
 let apT=null,X=null,film=null,me=null,saving=Promise.resolve(),busy=false;
 const editor=()=>X&&!LIVE&&(X.role==='owner'||X.role==='editor');
 const stop=(t,p)=>{$('iDates').textContent='';$('iTitle').textContent=t;$('iText').textContent=p;$('loadtxt').textContent='';document.querySelector('.load').hidden=true};
-function paint(){const t=X.trip;document.title=t.title+' · Våra resor';$('brand').textContent=t.title;$('iTitle').textContent=t.title;$('iDates').textContent=fDay(t.start,1)+(t.end?' → '+fDay(t.end,1):'');
+function paint(){const t=X.trip;document.title=t.title+' · Våra resor';$('brand').textContent=t.title;$('iTitle').textContent=t.title;$('iTitle').className=t.title.length>14?'long':'';$('iDates').textContent=fDay(t.start,1)+(t.end?' → '+fDay(t.end,1):'');
  $('iText').textContent=t.intro||(t.stops.length?'Följ med från '+t.from.name+' till '+t.stops.filter(s=>s.on!==false).slice(0,4).map(s=>s.name).join(', ')+'.':editor()?'Resan är tom än så länge. Berätta för chatten vart ni vill, eller lägg till ställen själv.':'Resan är inte planerad än.');
  $('iFine').textContent=t.fine||(t.stops.length?'Tider och priser är ungefärliga. Kolla alltid vid bokning.':'');document.documentElement.style.setProperty('--coral',t.accent||'#FF7A50');
  const h=t.hero||(t.stops.find(s=>s.photos.length)||{photos:[]}).photos.map(p=>({file:p[0]}))[0],el=$('hero');if(h){const u=img(h.file,innerWidth>1000?1920:1280);if(el.dataset.u!==u){el.dataset.u=u;el.hidden=false;let n=0;el.onerror=()=>{if(n++)el.hidden=true;else setTimeout(()=>el.src=u+'&r=1',2500)};el.src=u}el.style.objectPosition=h.pos||'50% 50%'}else el.hidden=true;

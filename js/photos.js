@@ -1,5 +1,5 @@
 // Hittar fria bilder till ställen och aktiviteter. Wikipedias artikelbild först (träffar rätt), sedan Wikimedia Commons.
-const BAD=/logo|flag|map|karte|locator|diagram|coat.of.arms|seal|icon|station|line\b|ekiden|route|sign|painting|supper|portrait|people|marathon|crowd|tourist|bikini|\bbus\b|train|series|class|vehicle|plan\b|poster|book|stamp|war|1[89]\d\d/i;
+const BAD=/airport|airline|boeing|airbus|terminal|bomb|disaster|earthquake|tsunami|flood|riot|attack|crash|accident|protest|cemetery|hotel|office|headquarters|school|university|hospital|stadium|dome \-|parking|highway|turnpike|logo|flag|map|karte|locator|diagram|coat.of.arms|seal|icon|station|line\b|ekiden|route|sign|painting|supper|portrait|people|marathon|crowd|tourist|bikini|\bbus\b|train|series|class|vehicle|plan\b|poster|book|stamp|war|1[89]\d\d/i;
 const okFile=(f,w,h)=>/\.jpe?g$/i.test(f)&&!BAD.test(f.replace(/_/g,' '))&&w>=1200&&w>=h*1.1&&w<=h*3;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 export async function getJson(u){for(let i=0;;i++){const r=await fetch(u).catch(()=>null);if(r&&r.ok)return r.json();if(i>=2)throw new Error('svarar inte');await wait(1200*(i+1))}}
@@ -19,12 +19,13 @@ export async function nearby(ll,get=getJson){return fromWiki(pages(await get(api
 // fotografens namn måste stå med
 export async function credits(files,get=getJson){const by={};for(let i=0;i<files.length;i+=40){try{const j=await get(api('commons.wikimedia.org',{titles:files.slice(i,i+40).map(f=>'File:'+f).join('|'),prop:'imageinfo',iiprop:'extmetadata',iiextmetadatafilter:'Artist'}));
   Object.values(j.query&&j.query.pages||{}).forEach(p=>{const a=p.imageinfo&&p.imageinfo[0]&&p.imageinfo[0].extmetadata&&p.imageinfo[0].extmetadata.Artist;by[p.title.slice(5)]=String(a&&a.value||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim().slice(0,60)})}catch(e){}}return by}
-export const MINPH=3;
-export const missing=(t,all)=>{const L=[];t.stops.forEach(s=>{if(s.photos.length<MINPH&&!s.np)L.push({s});s.acts.forEach(a=>{if(!a.p&&!a.np&&(a.q||all))L.push({s,a})})});return L};
+// aktiviteternas bilder visas också för stället, så några få egna räcker
+export const needs=s=>Math.max(1,3-s.acts.filter(a=>a.p||a.q).length);
+export const missing=(t,all)=>{const L=[];t.stops.forEach(s=>{if(s.photos.length<needs(s)&&!s.np)L.push({s});s.acts.forEach(a=>{if(!a.p&&!a.np&&(a.q||all))L.push({s,a})})});return L};
 // svarar med en funktion som lägger in bilderna i den senaste versionen av resan
 export async function fill(trip,{get=getJson,onStep=()=>{},limit=70}={}){const jobs=missing(trip).slice(0,limit),used=new Set();trip.stops.forEach(s=>{s.photos.forEach(p=>used.add(p[0]));s.acts.forEach(a=>a.p&&used.add(a.p[0]))});const res=[];let i=0,done=0,fails=0;
- const run=async()=>{while(i<jobs.length&&fails<6){const j=jobs[i++];try{const need=j.a?1:MINPH-j.s.photos.length,q=j.a?j.a.q:(j.s.q||j.s.name);const hit=(await search(q,need,get)).filter(x=>!used.has(x.file)).slice(0,need);hit.forEach(x=>used.add(x.file));res.push({id:j.s.id,t:j.a&&j.a.t,hit})}catch(e){fails++}onStep(++done,jobs.length)}};
+ const run=async()=>{while(i<jobs.length&&fails<6){const j=jobs[i++];try{const need=j.a?1:needs(j.s)-j.s.photos.length,q=j.a?j.a.q:(j.s.q||j.s.name);const hit=(await search(q,need,get)).filter(x=>!used.has(x.file)).slice(0,need);hit.forEach(x=>used.add(x.file));res.push({id:j.s.id,t:j.a&&j.a.t,hit})}catch(e){fails++}onStep(++done,jobs.length)}};
  await Promise.all([run(),run(),run()]);const by=await credits(res.flatMap(r=>r.hit.map(h=>h.file)),get);
  return {found:res.reduce((n,r)=>n+r.hit.length,0),put(t){t=JSON.parse(JSON.stringify(t));res.forEach(r=>{const s=t.stops.find(s=>s.id===r.id);if(!s)return;if(r.t){const a=s.acts.find(a=>a.t===r.t);if(!a||a.p)return;if(r.hit[0])a.p=[r.hit[0].file,by[r.hit[0].file]||''];else a.np=1}
-   else{r.hit.forEach(h=>{if(s.photos.length<8&&!s.photos.some(p=>p[0]===h.file))s.photos.push([h.file,by[h.file]||'',h.title||s.name])});if(s.photos.length<MINPH)s.np=1}});
+   else{r.hit.forEach(h=>{if(s.photos.length<8&&!s.photos.some(p=>p[0]===h.file))s.photos.push([h.file,by[h.file]||'',h.title||s.name])});if(s.photos.length<needs(s))s.np=1}});
   if(!t.hero){const s=t.stops.find(s=>s.photos.length);if(s)t.hero={file:s.photos[0][0],by:s.photos[0][1]}}return t}}}
