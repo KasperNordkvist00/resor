@@ -30,7 +30,7 @@ Deno.serve(async (req: Request) => {
     const callModel = async (p: { system: string; tools: unknown[]; messages: unknown[]; fast?: boolean }) => {
       for (let i = 0; ; i++) {
         const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: timeout(Math.max(1000, t0 + 135000 - Date.now())), headers: { "x-api-key": env("ANTHROPIC_API_KEY"), "anthropic-version": "2023-06-01", "content-type": "application/json" },
-          body: JSON.stringify({ model: p.fast ? FAST : MODEL, max_tokens: 12000, system: [{ type: "text", text: p.system, cache_control: { type: "ephemeral" } }], tools: p.tools, messages: p.messages }) });
+          body: JSON.stringify({ model: p.fast ? FAST : MODEL, max_tokens: 12000, ...(p.fast ? { output_config: { effort: "low" } } : {}), system: [{ type: "text", text: p.system, cache_control: { type: "ephemeral" } }], tools: p.tools, messages: p.messages }) });
         if (r.ok) return await r.json();
         console.error("anthropic", r.status, (await r.text()).slice(0, 500));
         if (i >= 1 || ![429, 500, 502, 503, 529].includes(r.status)) throw new Error("MODEL");
