@@ -137,7 +137,7 @@ const PW=()=>bucket(Math.min(3840,innerWidth*Math.min(devicePixelRatio||1,2)*1.1
 let cycleT=null,imgs=[],sceneK=0;const PRE=new Set();
 function preload(i){(MEDIA[i]&&MEDIA[i].g||[]).forEach(x=>{const u=fp(x[0],PW());if(PRE.has(u))return;PRE.add(u);const im=new Image();im.src=u})}
 function showPhoto(i,k){const g=MEDIA[i].g;k=((k%g.length)+g.length)%g.length;imgs.forEach((im,j)=>{im.classList.toggle('on',j===k);if(j===k){im.style.animation='none';void im.offsetWidth;im.style.animation=''}});
- const x=g[k];$('sCap').textContent=x[2];$('sCred').innerHTML='';const a=document.createElement('a');if(/^(photos\/)/.test(x[0])){a.textContent='Vår bild'}else{a.href=/^https?:/.test(x[0])?x[0]:fpage(x[0]);a.target='_blank';a.rel='noopener';a.textContent=(x[1]?'Foto: '+x[1]+' · ':'')+'Wikimedia Commons'}$('sCred').appendChild(a);
+ const x=g[k];$('sCap').textContent=x[2];$('sCred').innerHTML='';const a=document.createElement('a');if(/^https?:/.test(x[0])){a.textContent='Egen bild'}else{a.href=/^https?:/.test(x[0])?x[0]:fpage(x[0]);a.target='_blank';a.rel='noopener';a.textContent=(x[1]?'Foto: '+x[1]+' · ':'')+'Wikimedia Commons'}$('sCred').appendChild(a);
  [...$('thumbs').children].forEach(b=>b.classList.toggle('on',b.dataset.k==String(k)));sceneK=k}
 function showScene(i){const g=(MEDIA[i]&&MEDIA[i].g)||[];if(!g.length)return;clearInterval(cycleT);imgs.forEach(im=>im.remove());imgs=[];$('thumbs').innerHTML='';
  g.forEach((x,k)=>{const im=document.createElement('img');im.className='ph';im.alt=x[2];im.decoding='async';im.src=fp(x[0],PW());im.onerror=()=>{im.remove();const b=$('thumbs').querySelector(`[data-k="${k}"]`);if(b)b.remove()};$('stage').insertBefore(im,$('sCap'));imgs.push(im);
@@ -180,7 +180,7 @@ async function arrive(i,tk,flown){showCard(i);if(!flown)await animateCam(stopVie
 const legHasHow=i=>{const l=LEGS[i];return l&&l[l.length-1].how};
 function jump(i){const tk=++token;cur=i;clearTimeout(holdT);VEH=null;LIVE=null;hideLeg();hideCard();hideScene();updDots(i);trailsUpTo(i);pinUpto=i-1;preload(i);prefetchCam(stopView(i),9);arrive(i,tk,false)}
 function setPlaying(p){playing=p;setPaused(!p);$('play').setAttribute('aria-label',p?'Pausa':'Spela');$('playIc').innerHTML=p?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M7 5v14l12-7z"/>'}
-$('play').onclick=()=>{if(PLANNER){closePlanner();setPlaying(true);jump(0);return}if(playing)setPlaying(false);else{setPlaying(true);if(STOPS[cur].home)jump(0)}};
+$('play').onclick=()=>{if(PLANNER){closePlanner();setPlaying(true);jump(0);return}if(playing)setPlaying(false);else{setPlaying(true);if(STOPS[cur].home||STOPS[cur].end)jump(0)}};
 $('next').onclick=()=>{if(cur>=STOPS.length-1)return;if(playing)playLeg(cur+1);else jump(cur+1)};
 $('prev').onclick=()=>{if(cur>0)jump(cur-1)};
 const SPEEDS=[[1,'lugnt'],[1.5,'långsamt'],[.65,'snabbt']];let si=0;
@@ -213,8 +213,8 @@ const stopOf=id=>TRIP.stops.find(s=>s.id===id);
 function nearestAfter(ll){let best='start',bd=1e9;for(let i=0;i<STOPS.length-1;i++){const a=STOPS[i],b=STOPS[i+1];if(a.id==='start')continue;const d=b.home?km(a.ll,ll):km(a.ll,ll)+km(ll,b.ll)-km(a.ll,b.ll);if(d<bd){bd=d;best=a.id}}return best}
 function segRow(key){const o=OPTS[key];if(!o)return '';return `<li class="pseg"><span class="pk">${esc(o.from)} → ${esc(o.to)}</span><div class="seg2">`+o.opts.map((x,i)=>{const s=legSum(x.legs);return `<button type="button" data-seg="${key}" data-v="${x.k||i}" class="${o.cur===i?'on':''}">${esc(x.ic)} ${esc(x.lb)} ${fh(s.h)}<small>${s.c?fk(s.c)+' '+forN():'–'}</small></button>`}).join('')+`</div></li>`}
 function actsHtml(s){const A=s.acts||[],on=A.filter(x=>x.on!==false).length;return `<details class="pa" data-oid="${s.id}" ${OPEN.has(s.id)?'open':''}><summary>Aktiviteter · ${on} av ${A.length} valda</summary>`+
- A.map((x,i)=>`<div class="pa1"><label class="pal"><input type="checkbox" data-act="${s.id}" data-i="${i}" ${x.on!==false?'checked':''}><span>${esc(x.t)}</span></label><em>${x.kr?fk(x.kr):'gratis'}</em><button type="button" class="pdel" data-delact="${s.id}" data-j="${i}" aria-label="Ta bort ${esc(x.t)}">×</button></div>`).join('')+
- `<form class="padd" data-addact="${s.id}"><input name="t" maxlength="80" placeholder="Lägg till en aktivitet" aria-label="Ny aktivitet" required><input name="kr" type="number" min="0" step="50" placeholder="kr totalt" aria-label="Kostnad i kronor"><button type="submit">Lägg till</button></form></details>`}
+ A.map((x,i)=>`<div class="pa1"><label class="pal"><input type="checkbox" data-act="${s.id}" data-i="${i}" ${x.on!==false?'checked':''}>${x.p?`<img class="at" src="${esc(fp(x.p[0],330))}" alt="" loading="lazy" onerror="this.remove()">`:''}<span>${esc(x.t)}</span></label><em>${x.kr?fk(x.kr):'gratis'}</em><button type="button" class="pdel" data-delact="${s.id}" data-j="${i}" aria-label="Ta bort ${esc(x.t)}">×</button></div>`).join('')+
+ `${opt.onIdeas?`<button type="button" class="idea" data-idea="${s.id}">Få idéer i ${esc(s.name)}</button>`:''}<form class="padd" data-addact="${s.id}"><input name="t" maxlength="80" placeholder="Lägg till en aktivitet" aria-label="Ny aktivitet" required><input name="kr" type="number" min="0" step="50" placeholder="kr totalt" aria-label="Kostnad i kronor"><button type="submit">Lägg till</button></form></details>`}
 const resHtml=()=>RES.map((r,i)=>`<li><button type="button" data-res="${i}"><b>${esc(r.name)}</b><small>${esc(r.sub)}</small></button></li>`).join('');
 function candHtml(){if(!CAND)return '';const left=ROUTE.max==null?99:ROUTE.max-ROUTE.days,n=Math.min(2,Math.max(1,left));return `<div class="pcand"><p class="pk">Valt ställe</p><input id="cName" maxlength="60" value="${esc(CAND.name)}" aria-label="Namn på stället">
  <label class="pafter">Efter <select id="pAfter">${STOPS.filter(s=>!s.home).map(s=>`<option value="${s.id}" ${CAND.after===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
@@ -237,7 +237,7 @@ function renderPlanner(){const T=ROUTE,over=T.max==null?0:T.days-T.max;const[hx,
  if(STOPS.length>2)h+=segRow(LEGS[LEGS.length-1].key);
  h+=`<li class="pfix">Hem till ${esc(TRIP.to.name)} · ${hx} ${hm2}</li></ol>
  <div class="pnew"><h3>Lägg till ställe</h3><input id="pSearch" type="search" autocomplete="off" placeholder="Sök en stad, ö eller strand" value="${esc(LASTQ)}" aria-label="Sök ställe"><ul class="pres" id="pRes">${resHtml()}</ul>
-  <div class="pchips">${(TRIP.presets||[]).map((p,i)=>`<button type="button" class="chip" data-preset="${i}">${esc(p[0])}</button>`).join('')}<button type="button" class="chip pickc ${PICK?'on':''}" id="pPick">Välj på kartan</button></div>
+  <div class="pchips">${(TRIP.presets||[]).map((p,i)=>`<button type="button" class="chip" data-preset="${i}">${esc(p[0])}</button>`).join('')}${opt.onIdeas?`<button type="button" class="chip hot" data-idea="">Föreslå ställen</button>`:''}<button type="button" class="chip pickc ${PICK?'on':''}" id="pPick">Välj på kartan</button></div>
   <p class="phint">${PICK&&!CAND?'Tryck på kartan där stället ligger. Zooma gärna in först.':''}</p><div id="pCand">${candHtml()}</div></div>
  <p class="fine">Restider och priser är uppskattningar. Kolla alltid vid bokning.</p>`;
  const sc=$('planner').scrollTop;$('planner').innerHTML=h;$('planner').scrollTop=sc;
@@ -258,6 +258,7 @@ PE.addEventListener('input',e=>{if(e.target.id==='pSearch')search(e.target.value
 PE.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(b.id==='pClose'){closePlanner();jump(0);return}
  if(b.id==='pPlay'){closePlanner();setPlaying(true);jump(0);return}
+ if('idea' in D){opt.onIdeas(D.idea||null);return}
  if(D.res){const r=RES[+D.res];if(r)chooseCand(r.name,r.ll);return}
  if(D.preset){const p=TRIP.presets[+D.preset];chooseCand(p[0],p[1]);return}
  if(b.id==='pPick'){PICK=!PICK;CAND=null;renderPlanner();return}
@@ -295,7 +296,7 @@ $('cPlan').onclick=openPlanner;
 $('introPlan').onclick=e=>{e.preventDefault();openPlanner()};
 $('start').onclick=()=>{$('intro').classList.add('hide');setPlaying(true);jump(0)};
 updDots(0);
-return {openPlanner,patch(t){TRIP=t},route:()=>({STOPS,LEGS,ROUTE,dt,span}),get trip(){return TRIP},
+return {openPlanner,patch(t){TRIP=t;rebuild();if(PLANNER)renderPlanner()},route:()=>({STOPS,LEGS,ROUTE,dt,span}),get trip(){return TRIP},
  // ny version utifrån (chatten, ångra eller en medresenär)
  setTrip(t){TRIP=t;const was=PLANNER;token++;VEH=null;LIVE=null;clearTimeout(holdT);hideLeg();hideCard();hideScene();rebuild();cur=0;buildDots();updDots(-1);if(was)renderPlanner();else if($('intro').classList.contains('hide')){openPlanner();return}showWhole(true)}};
 }

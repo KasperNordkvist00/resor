@@ -1,0 +1,13 @@
+import fs from 'fs';import {normalize} from '../js/ops.js';
+const h=fs.readFileSync('/home/claude/kaspernordkvist00/down-under-2027/index.html','utf8');const a=h.indexOf('// [lat,lng]\nconst P='),s=h.slice(a,h.indexOf('function saveState',a));
+const g=new Function('localStorage','fetch','var STOPS,LEGS,MEDIA,REG;'+s+';PLAN=JSON.parse(JSON.stringify(PLAN0));const T=buildRoute();return {T,STOPS,LEGS,MEDIA,REG,BSTOPS,IDS,DEF,ACTS,LABELS,PRESETS,actCost,DEFN,PLAN0,BMEDIA,BREG,MAXD}')({getItem:()=>null,setItem(){}},()=>new Promise(()=>{}));
+const thin=p=>{if(p.length<=40)return p;const k=(p.length-1)/39;return Array.from({length:40},(_,i)=>p[Math.round(i*k)])};
+const strip=l=>({...l,p:thin(l.p),how:l.how&&l.how.replace(/<[^>]+>/g,''),m:l.m==='wd'?'car':l.m==='small'?'plane':l.m});
+const ph=m=>(m&&m.g||[]).filter(x=>!/^(photos|https?:)/.test(x[0])).map(x=>[x[0],x[1],x[2]]);
+const stops=g.IDS.slice(1,-1).map(id=>{const i=g.IDS.indexOf(id),b=g.BSTOPS[i],r=g.STOPS.find(x=>x.id===id),D=g.DEF[id]||{},n=r?r.nights:g.DEFN[id],acts=(g.ACTS[id]||[]).map(x=>({t:x[0],kr:x[1]}));const ac=acts.reduce((q,x)=>q+x.kr,0);
+ return{id,name:b.name,ll:b.ll,nights:n,hand:b.hand,lead:b.lead,room:Math.round((D.room||1000)*Math.max(0,n-(D.free||0))/n),span:g.BREG[i],photos:ph(g.BMEDIA[i]),acts,on:!!r}});
+const legs={};g.LEGS.forEach((l,i)=>{if(l&&l.length)legs[g.STOPS[i-1].id.replace('arn','start')+'>'+g.STOPS[i].id]={def:0,opts:[{legs:l.slice(0,6).map(strip)}]};if(l&&l.length>6)console.log('fler än 6 delar',i,l.length)});
+const A=g.BSTOPS[0],Z=g.BSTOPS.at(-1);const d=new Date(Date.UTC(2026,11,31)+g.T.days*864e5).toISOString().slice(0,10);
+const t=normalize({v:1,title:'Down Under',start:'2026-12-31',end:'2027-02-26'>d?'2027-02-26':d,from:{name:'Arlanda',ll:A.ll,hand:A.hand,lead:A.lead,must:A.must},to:{name:'Arlanda',title:Z.name,ll:Z.ll,hand:Z.hand,lead:Z.lead,must:Z.must,photos:ph(g.BMEDIA.at(-1))},people:2,food:500,buffer:22000,intro:'Följ med från Arlanda via Ho Chi Minh City och hela vägen längs Australiens östkust.',hero:{file:'Hill Inlet at the end of Whitehaven Beach in the Whitsundays.JPG',by:''},stops,legs,labels:g.LABELS,presets:g.PRESETS});
+fs.writeFileSync(new URL('../data/australien.json',import.meta.url),JSON.stringify(t));console.log(g.T.days,Math.round(g.T.total),d,t.stops.map(s=>s.name+' '+s.nights+' '+s.photos.length).join(' | '),JSON.stringify(t).length);
+const {makeRouter}=await import('../js/route.js');const r=makeRouter({airports:JSON.parse(fs.readFileSync(new URL('../data/airports.json',import.meta.url)))}).build(t);console.log(r.ROUTE.days,r.ROUTE.max,r.ROUTE.total);

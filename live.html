@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Live</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400..700&family=DM+Sans:wght@400;500;700&family=Caveat:wght@600&display=swap"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="css/ui.css"></head>
+<body class="home live"><header class="bar"><a class="btn ghost" href="./">← Resor</a><nav><button class="btn" id="folBtn" type="button" hidden>Följ resan</button><a class="btn ghost" id="planL" href="#" hidden>Planen</a></nav></header>
+<main class="lw"><p class="st" id="lSt"></p><h1 id="lT">Laddar …</h1><p class="mut" id="lS"></p>
+<form class="comp" id="comp" hidden><h2>Skicka en hälsning hem</h2>
+<label class="pick"><input type="file" id="cF" accept="image/*" multiple><span>Välj bilder</span></label><div class="pv" id="cP"></div>
+<label for="cW">Var är ni?</label><div class="chips" id="cC"></div><input id="cW" autocomplete="off" maxlength="60" placeholder="Sök stad, ö eller strand"><ul class="hits" id="cH"></ul>
+<label for="cB">Hälsning</label><textarea id="cB" rows="3" maxlength="1500" placeholder="Berätta något från dagen"></textarea>
+<p class="err" id="cE" role="alert"></p><button class="btn" id="cS" type="submit">Lägg upp</button></form>
+<div id="map" class="lmap"></div><p id="filmP" hidden><a class="btn" id="filmA" href="#">Spela resan så här långt ▶</a></p>
+<div id="feed" class="feed"></div></main>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Bilder"><button type="button" class="px" id="lbX" aria-label="Stäng">×</button><div class="lbT" id="lbT"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module" src="js/live.js"></script></body></html>

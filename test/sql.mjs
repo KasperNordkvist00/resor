@@ -2,7 +2,7 @@ import {createRequire} from 'module';import fs from 'fs';import assert from 'ass
 const {PGlite}=await import('/home/claude/geo/node_modules/@electric-sql/pglite/dist/index.js');const db=new PGlite();
 await db.exec(`create role anon nologin;create role authenticated nologin;create role service_role nologin bypassrls;create schema auth;create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
 create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('app.uid',true),'')::uuid$$;grant usage on schema auth,public to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;`);
-await db.exec(fs.readFileSync(new URL('../supabase/migrations/001_resor.sql',import.meta.url),'utf8'));
+for(const f of ['001_resor','002_live'])await db.exec(fs.readFileSync(new URL('../supabase/migrations/'+f+'.sql',import.meta.url),'utf8'));
 const U={a:'00000000-0000-0000-0000-00000000000a',b:'00000000-0000-0000-0000-00000000000b',c:'00000000-0000-0000-0000-00000000000c'};
 for(const k in U)await db.query('insert into auth.users(id,email) values($1,$2)',[U[k],k+'@x.se']);
 const as=async(u,q,p=[])=>{await db.exec(`reset role;select set_config('app.uid','${u&&U[u]||''}',false);set role ${u==='srv'?'service_role':u?'authenticated':'anon'}`);try{return (await db.query(q,p)).rows}finally{await db.exec('reset role')}};
@@ -15,7 +15,11 @@ await as('b','select follow_trip($1)',[k]);assert.equal((await as('b','select id
 await no('b','select save_trip($1,$2,1)',[id,{}]);await no('b',"select set_member($1,$2,'editor')",[id,U.b]);assert.equal((await as('b','select * from chat_messages')).length,0);
 await as('a',"select set_member($1,$2,'editor')",[id,U.b]);assert.equal((await as('b','select save_trip($1,$2,1) r',[id,{n:2}]))[0].r,2);await no('a','select save_trip($1,$2,1)',[id,{n:9}]);
 const un=(await as('a','select undo_trip($1) u',[id]))[0].u;assert(un.data.n===1&&un.rev===3);await no('a','select undo_trip($1)',[id]);
-await as('a','select share_trip($1,false)',[id]);assert.equal((await as(null,'select trip_by_token($1) t',[k]))[0].t,null);await no('c','select follow_trip($1)',[k]);
+const post=(x={})=>({place:'Krabi',lat:8.03412,lon:98.82,body:'Hej',day:'2027-01-06',photos:[id+'/11111111-1111-1111-1111-111111111111.jpg'],...x});
+await no('c','select add_post($1,$2)',[id,post()]);await no(null,'select add_post($1,$2)',[id,post()]);await no('a','select add_post($1,$2)',[id,post({photos:['../x.jpg']})]);const pid=(await as('b','select add_post($1,$2) i',[id,post()]))[0].i;
+assert.equal((await as('a','select * from posts'))[0].lat,'8.03');assert.equal((await as('c','select * from posts')).length,0);assert.equal((await as(null,'select posts_by_token($1) p',[k]))[0].p.length,1);assert(!('user_id' in (await as(null,'select posts_by_token($1) p',[k]))[0].p[0]));await no('c','select delete_post($1)',[pid]);assert.equal((await as('a','select delete_post($1) f',[pid]))[0].f.length,1);
+const r0=(await as('a','select rev from trips'))[0].rev;await as('a','select save_trip($1,$2,$3,$4)',[id,{n:7},r0,'~bilder']);await no('a','select undo_trip($1)',[id]);
+await as('a','select share_trip($1,false)',[id]);assert.equal((await as(null,'select posts_by_token($1) p',[k]))[0].p.length,0);assert.equal((await as(null,'select trip_by_token($1) t',[k]))[0].t,null);await no('c','select follow_trip($1)',[k]);
 await no('a','select take_chat($1,2,9)',[U.a]);const tk=async(p,t)=>(await as('srv','select take_chat($1,$2,$3) r',[U.a,p,t]))[0].r;assert(await tk(2,9));assert(await tk(2,9));assert(!await tk(2,9));assert(!await tk(5,2));
 await as('a',"select set_member($1,$2,'none')",[id,U.b]);assert.equal((await as('b','select id from trips')).length,0);
 await no('a','select * from chat_usage');await no('a','select * from wishes');await as('a','select delete_trip($1)',[id]);console.log('SQL OK');

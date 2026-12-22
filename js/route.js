@@ -10,6 +10,8 @@ const day0=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10));
 export const maxDays=t=>t.start&&t.end?Math.round((day0(t.end)-day0(t.start))/864e5):null;
 const rk=(a,b)=>a.map(x=>(+x).toFixed(3)).join(',')+'|'+b.map(x=>(+x).toFixed(3)).join(',');
 
+// ställets bilder följt av bilder på det man ska göra där
+function gallery(b){const g=(b.photos||[]).slice();(b.acts||[]).forEach(a=>{if(a.on!==false&&a.p&&g.length<10&&!g.some(x=>x[0]===a.p[0]))g.push([a.p[0],a.p[1],a.t])});return g.length?{g}:{}}
 // opts: airports [[iata,stad,lat,lon,stor]], fetchRoads (bool), onRoads(), store {get,set}
 export function makeRouter(opts){
  const AIR=opts.airports||[];let ROADS=(opts.store&&opts.store.get())||{};const PEND=new Set();let T=null;
@@ -50,10 +52,10 @@ export function makeRouter(opts){
  function build(trip){T=trip;const start=day0(trip.start),people=trip.people||2,food=trip.food!=null?+trip.food:300;
   const dt=d=>{const x=new Date(start+d*864e5);return[x.getUTCDate(),MON[x.getUTCMonth()]]};
   const span=(a,b)=>{const[x,m]=dt(a),[y,n]=dt(b);return m===n?`${x}–${y} ${n}`:`${x} ${m}–${y} ${n}`};
-  const all=[{id:'start',name:trip.from.name,ll:trip.from.ll,hand:trip.from.hand||'Nu åker vi!',lead:trip.from.lead||'',must:trip.from.must||[],photos:[],on:true}].concat(trip.stops.filter(s=>s.on!==false),[{id:'home',name:trip.to.title||'Hemma igen',place:trip.to.name,ll:trip.to.ll,hand:trip.to.hand||'Tack för den här gången',lead:trip.to.lead||'',must:trip.to.must||[],photos:trip.to.photos||[],home:true}]);
+  const all=[{id:'start',name:trip.from.name,ll:trip.from.ll,hand:trip.from.hand||'Nu åker vi!',lead:trip.from.lead||'',must:trip.from.must||[],photos:[],on:true}].concat(trip.stops.filter(s=>s.on!==false),trip.live?[]:[{id:'home',name:trip.to.title||'Hemma igen',place:trip.to.name,ll:trip.to.ll,hand:trip.to.hand||'Tack för den här gången',lead:trip.to.lead||'',must:trip.to.must||[],photos:trip.to.photos||[],home:true}]);
   const STOPS=[],LEGS=[null],MEDIA=[],REG=[],OPTS={};let day=0,k=0;const S={transport:0,stay:0,food:0,other:+trip.buffer||0,bus:0,fly:0,boat:0,car:0};
   all.forEach((b,n)=>{const s={id:b.id,ll:b.ll,name:b.name,hand:b.hand||'',lead:b.lead||'',home:!!b.home,must:[]};
-   if(n>0&&!(all.length===2)){const a=all[n-1],key=a.id+'>'+b.id,o=options({ll:a.ll,n:a.name},{ll:b.ll,n:b.place||b.name},key);
+   if(n>0&&!(all.length===2&&b.home)){const a=all[n-1],key=a.id+'>'+b.id,o=options({ll:a.ll,n:a.name},{ll:b.ll,n:b.place||b.name},key);
     let pick=trip.pick&&trip.pick[key];if(typeof pick==='string')pick=o.opts.findIndex(x=>x.k===pick);if(!(pick>=0&&pick<o.opts.length))pick=o.def;
     const lg=o.opts[pick].legs.map(l=>Object.assign({},l));lg.key=key;if(o.opts.length>1)OPTS[key]=Object.assign({cur:pick,from:a.name,to:b.name},o);
     LEGS.push(lg);lg.forEach(l=>{day+=l.day||0;S.transport+=people*(l.kr||0);S[l.m==='plane'||l.m==='small'?'fly':l.m==='bus'||l.m==='train'?'bus':l.m==='car'||l.m==='wd'?'car':'boat']+=l.h||0})}
@@ -62,7 +64,8 @@ export function makeRouter(opts){
    if(n===0){const[x,m]=dt(0);s.eye='Avresa · '+x+' '+m}else if(b.home){const[x,m]=dt(day);s.eye='Hemma · '+x+' '+m}
    else{k++;s.eye='Stopp '+k+' · '+span(day,day+nn)+' · '+nn+(nn===1?' natt':' nätter')}
    if(mid){const on=(b.acts||[]).filter(x=>x.on!==false);s.must=on.map(x=>x.t);const act=on.reduce((q,x)=>q+(+x.kr||0),0),room=(b.room!=null?+b.room:1000)*nn,fd=food*people*nn;s.cost=act+room+fd;S.stay+=act+room;S.food+=fd}else s.must=b.must||[];
-   day+=nn;STOPS.push(s);MEDIA.push(b.photos&&b.photos.length?{g:b.photos}:{});REG.push(b.span||(n===0?2.5:.22))});
+   day+=nn;STOPS.push(s);MEDIA.push(gallery(b));REG.push(b.span||(n===0?2.5:.22))});
+  if(trip.live&&STOPS.length>1)STOPS[STOPS.length-1].end=true;
   S.total=S.transport+S.stay+S.food+S.other;S.days=day;S.max=maxDays(trip);S.people=people;
   return {STOPS,LEGS,MEDIA,REG,OPTS,ROUTE:S,dt,span}}
  return {build,airport}}

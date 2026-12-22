@@ -11,7 +11,7 @@ export const LIMITS={stops:25,nights:60,photos:8,acts:20,sections:12,items:60};
 export class OpError extends Error{}
 const fail=m=>{throw new OpError(m)};
 const photo=p=>{const a=Array.isArray(p)?p:[p.file,p.by,p.caption];return FILE.test(a[0]||'')&&!/^\w+:/.test(a[0])?[a[0],str(a[1],80),str(a[2],100)]:null};
-const act=a=>({t:str(a.t!=null?a.t:a.text,90),kr:num(a.kr,0,200000,0),...(a.on===false?{on:false}:{})});
+const act=a=>({t:str(a.t!=null?a.t:a.text,90),kr:num(a.kr,0,200000,0),...(a.on===false?{on:false}:{}),...(a.d?{d:str(a.d,160)}:{}),...(a.q?{q:str(a.q,80)}:{}),...(a.p&&photo(a.p)?{p:photo(a.p).slice(0,2)}:a.np?{np:1}:{})});
 const leg=l=>{if(!MODES.includes(l.m||l.mode))fail('Okänt färdsätt: '+(l.m||l.mode));const o={m:l.m||l.mode,t:str(l.t||l.title,90),h:num(l.h!=null?l.h:l.hours,0,60,0),kr:num(l.kr,0,200000,0)};
  if(l.d)o.d=str(l.d,80);if(l.pr!=null)o.pr=str(l.pr,60);if(l.how||l.tip)o.how=str(l.how||l.tip,240);if(l.rd)o.rd=1;if(l.day||l.arrives_next_day)o.day=1;
  if(Array.isArray(l.p)&&l.p.length>1&&l.p.length<=40&&l.p.every(isLL))o.p=l.p;return o};
@@ -30,7 +30,7 @@ export function normalize(t){if(!t||typeof t!=='object')fail('Resan saknar inneh
  if((t.stops||[]).length>LIMITS.stops)fail('Högst '+LIMITS.stops+' stopp per resa');
  const used=[];o.stops=(t.stops||[]).map(s=>{if(!isLL(s.ll))fail('Stoppet '+str(s.name,40)+' saknar plats på kartan');const id=/^[a-z0-9]{1,20}$/.test(s.id||'')&&!used.includes(s.id)&&!['start','home'].includes(s.id)?s.id:slug(s.name,used);used.push(id);
   const x={id,name:str(s.name,60)||'Stopp',ll:s.ll,nights:Math.round(num(s.nights,1,LIMITS.nights,2)),hand:str(s.hand,60),lead:str(s.lead,400),room:num(s.room,0,100000,1000),photos:(s.photos||[]).map(photo).filter(Boolean).slice(0,LIMITS.photos),acts:(s.acts||[]).slice(0,LIMITS.acts).map(act).filter(a=>a.t)};
-  if(s.on===false)x.on=false;if(s.span)x.span=num(s.span,.03,5,.22);return x});
+  if(s.on===false)x.on=false;if(s.q)x.q=str(s.q,80);if(s.np)x.np=1;if(s.span)x.span=num(s.span,.03,5,.22);return x});
  const ids=['start',...used,'home'],okKey=k=>{const[a,b]=k.split('>');return ids.includes(a)&&ids.includes(b)};
  o.legs={};Object.entries(t.legs||{}).forEach(([k,e])=>{if(okKey(k)&&e&&Array.isArray(e.opts)&&e.opts.length)o.legs[k]={def:Math.round(num(e.def,0,3,0)),opts:e.opts.slice(0,4).map(x=>({...(x.ic?{ic:str(x.ic,4)}:{}),...(x.lb?{lb:str(x.lb,24)}:{}),legs:x.legs.slice(0,6).map(leg)})).filter(x=>x.legs.length)}});
  o.pick={};Object.entries(t.pick||{}).forEach(([k,v])=>{if(okKey(k)&&(Number.isInteger(v)&&v>=0&&v<4||['bus','fly','boat'].includes(v)))o.pick[k]=v});
@@ -41,7 +41,7 @@ export function normalize(t){if(!t||typeof t!=='object')fail('Resan saknar inneh
 
 const find=(t,q)=>{const n=String(q||'').toLowerCase();const s=t.stops.find(s=>s.id===n)||t.stops.find(s=>s.name.toLowerCase()===n)||t.stops.find(s=>s.name.toLowerCase().includes(n)&&n.length>2);return s||fail('Hittar inget stopp som heter '+str(q,40)+'. Stoppen är: '+t.stops.map(s=>s.id).join(', '))};
 const endId=(t,q)=>q==='start'||q==='home'?q:find(t,q).id;
-const toStop=a=>({name:a.name,ll:a.ll||[a.lat,a.lon],nights:a.nights||2,hand:a.hand,lead:a.lead,room:a.room_per_night,photos:a.photos||[],acts:a.activities||[],on:a.on});
+const toStop=a=>({name:a.name,ll:a.ll||[a.lat,a.lon],nights:a.nights||2,hand:a.hand,lead:a.lead,room:a.room_per_night,q:a.q,photos:a.photos||[],acts:a.activities||[],on:a.on});
 
 // Varje ändring tar resan och svarar med en kort text om vad som gjordes.
 export const OPS={
@@ -53,7 +53,7 @@ export const OPS={
  update_stop(t,a){const s=find(t,a.stop);['name','nights','hand','lead'].forEach(k=>{if(a[k]!=null)s[k]=a[k]});if(a.on!=null){if(a.on)delete s.on;else s.on=false}if(a.room_per_night!=null)s.room=a.room_per_night;if(a.lat!=null&&a.lon!=null){s.ll=[a.lat,a.lon];Object.keys(t.legs).forEach(k=>{if(k.split('>').includes(s.id))delete t.legs[k]})}if(a.photos){const p=a.photos.map(photo).filter(Boolean);if(!p.length&&a.photos.length)fail('Bilderna kunde inte användas');s.photos=p}return s.name+' är uppdaterat'},
  remove_stop(t,a){const s=find(t,a.stop);t.stops=t.stops.filter(x=>x!==s);return 'Tog bort '+s.name},
  move_stop(t,a){const s=find(t,a.stop);const rest=t.stops.filter(x=>x!==s);const i=a.after==='start'?0:rest.indexOf(find({stops:rest},a.after))+1;rest.splice(i,0,s);t.stops=rest;return 'Flyttade '+s.name},
- set_activities(t,a){const s=find(t,a.stop);s.acts=(a.activities||[]).map(act);return 'Aktiviteterna i '+s.name+' är uppdaterade'},
+ set_activities(t,a){const s=find(t,a.stop);const old=s.acts;s.acts=(a.activities||[]).map(x=>{const o=old.find(y=>y.t===x.t);return act({...(o||{}),...x})});return 'Aktiviteterna i '+s.name+' är uppdaterade'},
  set_transport(t,a){const k=endId(t,a.from)+'>'+endId(t,a.to);delete t.pick[k];if(!(a.legs||[]).length){delete t.legs[k];return 'Sträckan räknas ut automatiskt igen'}t.legs[k]={def:0,opts:[{legs:a.legs.map(leg)}]};return 'Sträckan '+k+' är ändrad'},
  set_section(t,a){t.sections=t.sections||[];const i=t.sections.findIndex(s=>s.id===a.id||s.title.toLowerCase()===String(a.title||'').toLowerCase());if(a.remove){if(i<0)fail('Hittar inte rutan');t.sections.splice(i,1);return 'Tog bort rutan'}
   const s={id:i>=0?t.sections[i].id:slug(a.title,t.sections.map(x=>x.id)).slice(0,12),kind:a.kind,title:a.title,items:a.items||[]};if(i>=0)t.sections[i]=s;else t.sections.push(s);return 'Rutan '+str(a.title,40)+' är sparad'}

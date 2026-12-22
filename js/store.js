@@ -20,7 +20,16 @@ async function real(){const {createClient}=await import('https://cdn.jsdelivr.ne
   share:(id,on)=>rpc('share_trip',{t:id,turn_on:on}),follow:k=>rpc('follow_trip',{k}),unfollow:id=>rpc('unfollow_trip',{t:id}),
   async members(id){return ok(await sb.from('members').select('user_id,role,who:profiles(name)').eq('trip_id',id)).map(m=>({id:m.user_id,role:m.role,name:m.who&&m.who.name||'Okänd'}))},setMember:(id,u,r)=>rpc('set_member',{t:id,u,r}),
   async messages(id){return ok(await sb.from('chat_messages').select('role,body').eq('trip_id',id).order('id',{ascending:false}).limit(20)).reverse()},
-  async chat(id,message){const {data,error}=await sb.functions.invoke('chat',{body:{trip_id:id,message}});if(error){let j={};try{j=await error.context.json()}catch(e){}const x=new Error(j.error||'Chatten svarar inte just nu. Försök igen om en stund.');x.reload=j.reload!==false;throw x}return {...data,trip:normalize(data.trip)}}};return st}
+  async fn(body){const {data,error}=await sb.functions.invoke('chat',{body});if(error){let j={};try{j=await error.context.json()}catch(e){}const x=new Error(j.error||'Chatten svarar inte just nu. Försök igen om en stund.');x.reload=j.reload!==false;throw x}return data},
+  async chat(id,message){const d=await st.fn({trip_id:id,message});return {...d,trip:normalize(d.trip)}},
+  ideas:(id,stop,wish,seen)=>st.fn({trip_id:id,mode:'ideas',stop,message:wish||'',seen}),queries:id=>st.fn({trip_id:id,mode:'queries'}).then(d=>d.q),
+  async posts(id){return ok(await sb.from('posts').select('id,trip_id,place,lat,lon,body,photos,day,created_at').eq('trip_id',id).order('created_at',{ascending:false}).limit(500)).map(num)},
+  async latest(){return ok(await sb.from('posts').select('trip_id,place,photos,day,created_at').order('created_at',{ascending:false}).limit(200))},
+  postsByToken:k=>rpc('posts_by_token',{k}).then(d=>d.map(num)),
+  async upload(id,blob){const p=id+'/'+crypto.randomUUID()+'.jpg';const {error}=await sb.storage.from('resebilder').upload(p,blob,{contentType:'image/jpeg',cacheControl:'31536000'});if(error)throw new Error('Bilden kunde inte laddas upp. Kolla nätet och försök igen.');return p},
+  addPost:(id,p)=>rpc('add_post',{t:id,p}),async delPost(i){const f=await rpc('delete_post',{i});if(f&&f.length)await sb.storage.from('resebilder').remove(f)},
+  url:p=>SUPABASE_URL+'/storage/v1/object/public/resebilder/'+p};return st}
+const num=p=>({...p,lat:+p.lat,lon:+p.lon});
 // ---------- provläge ----------
 async function demo(){const K='resor-prov',rd=()=>{try{return JSON.parse(localStorage.getItem(K))}catch(e){return null}},wr=d=>localStorage.setItem(K,JSON.stringify(d));
  if(!rd()){const th=await (await fetch('data/thailand.json')).json();let jp=newTrip({title:'Japan',start:'2027-04-01',end:'2027-04-15'});
@@ -31,5 +40,6 @@ async function demo(){const K='resor-prov',rd=()=>{try{return JSON.parse(localSt
  return {me:async()=>({id:'prov',name:'Provläge',email:''}),signIn:off,signUp:off,signOut:async()=>{localStorage.removeItem(K)},list:async()=>Object.entries(rd().t).sort((a,b)=>b[1].at-a[1].at).map(([i,x])=>view(i,x)),get:async id=>{const x=rd().t[id];return x?view(id,x):null},byToken:async()=>null,
   create:async t=>mod(d=>{const id='prov'+Date.now();d.t[id]={trip:t,rev:1,role:'owner',owner:'Du',h:[],m:[],at:Date.now()};return id}),
   save:async(id,t)=>mod(d=>{const x=one(d,id);x.h.push(x.trip);x.h=x.h.slice(-20);x.trip=t;x.at=Date.now();return ++x.rev}),undo:async id=>mod(d=>{const x=one(d,id);if(!x.h.length)throw new Error('Det finns inget att ångra');x.trip=x.h.pop();return {trip:normalize(x.trip),rev:++x.rev}}),
-  remove:async id=>mod(d=>{delete d.t[id]}),unfollow:async id=>mod(d=>{delete d.t[id]}),share:off,follow:off,members:async()=>[],setMember:off,messages:async()=>[],chat:off}}
+  remove:async id=>mod(d=>{delete d.t[id]}),unfollow:async id=>mod(d=>{delete d.t[id]}),share:off,follow:off,members:async()=>[],setMember:off,messages:async()=>[],chat:off,ideas:off,queries:off,posts:async id=>(rd().posts||[]).filter(p=>p.trip_id===id).reverse(),latest:async()=>(rd().posts||[]).slice().reverse(),postsByToken:async()=>[],
+  upload:async(id,b)=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)}),addPost:async(id,p)=>mod(d=>{(d.posts=d.posts||[]).push({...p,id:'p'+Date.now(),trip_id:id,created_at:new Date().toISOString()})}),delPost:async i=>mod(d=>{d.posts=d.posts.filter(p=>p.id!==i)}),url:p=>p}}
 export const store=await (DEMO?demo():real());

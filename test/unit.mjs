@@ -13,4 +13,8 @@ t=apply(t,'set_section',{kind:'checklist',title:'Packlista',items:['Pass']}).tri
 r=R.build(t);console.log('JP dagar',r.ROUTE.days,'av',r.ROUTE.max,r.ROUTE.total);show(r);
 for(const [n,a] of [['update_stop',{stop:'narnia'}],['nope',{}],['constructor',{}],['update_trip',{end:'2020-01-01'}],['update_trip',{start:'2027-02-31'}],['add_stops',{stops:[{name:'X'}]}]])assert.throws(()=>apply(t,n,a),OpError,n);
 let x=apply(t,'update_stop',{stop:'tokyo',lead:'<img src=x onerror=alert(1)>',photos:[{file:'A b.jpg',by:'<b>'},{file:'https://evil.example/x.jpg'},{file:'javascript:alert(1).jpg'}]}).trip;assert(!JSON.stringify(x).includes('<'));assert.equal(x.stops[0].photos.length,1);
-assert.deepEqual(normalize(th),th);console.log('OK');
+assert.deepEqual(normalize(th),th);
+const {liveTrip}=await import('../js/live-trip.js');const {fill,missing}=await import('../js/photos.js');
+const lt=liveTrip(th,[{place:'Kata',lat:7.82,lon:98.3,day:'2026-12-30',created_at:'1',body:'a',photos:['x']},{place:'Koh Lanta',lat:7.6,lon:99.03,day:'2027-01-02',created_at:'2',body:'',photos:[]},{place:'Koh Lanta',lat:7.6,lon:99.03,day:'2027-01-04',created_at:'3',body:'b',photos:['y']}],f=>'https://x/'+f);const lr=R.build(lt);assert.deepEqual(lt.stops.map(s=>[s.id,s.nights]),[['phu',3],['lan',3]]);assert(lr.STOPS.at(-1).end&&lr.STOPS.length===3&&lr.MEDIA[2].g.length===1);
+let c=0;const f=await fill(t,{get:async u=>{const g=new URL(u).searchParams;if(g.get('titles'))return {query:{pages:{}}};c++;return {query:{pages:Object.fromEntries([1,2,3].map(i=>[i,{index:i,title:'x',pageimage:g.get('gsrsearch')+i+'.jpg',original:{source:'https://u/wikipedia/commons/a',width:3000,height:2000}}]))}}}});const ft=normalize(f.put(t));assert.equal(missing(ft).length,0);assert.equal(ft.stops[0].photos.length,3);assert(ft.hero);
+R.build(rd('australien.json'));console.log('OK');
