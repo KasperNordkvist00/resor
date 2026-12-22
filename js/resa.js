@@ -18,9 +18,9 @@ async function reload(){const n=await store.get(X.id);if(n){X=n;film.setTrip(n.t
 async function undo(){try{await saving;const r=await store.undo(X.id);X.trip=r.trip;X.rev=r.rev;film.setTrip(r.trip);paint();toast('Den senaste ändringen är ångrad.')}catch(e){toast(e.message)}}
 
 // ---------- bilder som saknas letas upp i bakgrunden ----------
-let filling=false;async function autoPhotos(){if(filling||!editor()||!missing(X.trip).length)return;filling=true;const F=$('filling');F.hidden=false;F.textContent='Letar bilder …';
- try{await saving;let t=structuredClone(X.trip);const need=t.stops.some(s=>s.acts.some(a=>!a.p&&!a.np&&!a.q));if(need&&!DEMO){try{const m=await store.queries(X.id);const put=t=>t.stops.forEach(s=>{if(m[s.id])s.q=m[s.id];s.acts.forEach((a,i)=>{if(!a.q&&m[s.id+'/'+i])a.q=m[s.id+'/'+i]})});put(t)}catch(e){}}
-  const r=await fill(t,{onStep:(a,b)=>F.textContent='Letar bilder, '+a+' av '+b});await saving;if(r.found||missing(X.trip).length){const n=r.put(X.trip);film.patch(n);await save(n,'~bilder')}}catch(e){console.warn(e)}finally{filling=false;F.hidden=true}}
+let filling=false;async function autoPhotos(){if(filling||!editor()||!missing(X.trip,!DEMO).length)return;filling=true;const F=$('filling');F.hidden=false;F.textContent='Letar bilder …';
+ try{await saving;let t=structuredClone(X.trip);const need=t.stops.some(s=>s.acts.some(a=>!a.p&&!a.np&&!a.q));if(need&&!DEMO){try{const m=await store.queries(X.id);t=structuredClone(X.trip);t.stops.forEach(s=>{if(m[s.id])s.q=m[s.id];s.acts.forEach((a,i)=>{if(!a.q&&m[s.id+'/'+i])a.q=m[s.id+'/'+i]})});film.patch(t)}catch(e){}}
+  X.trip=t;const r=await fill(t,{onStep:(a,b)=>F.textContent='Letar bilder, '+a+' av '+b});await saving;if(r.found||missing(X.trip,true).length){const n=r.put(X.trip);film.patch(n);await save(n,'~bilder')}}catch(e){console.warn(e)}finally{filling=false;F.hidden=true}}
 // ---------- idéer ----------
 let IDE=null;function openIdeas(stop){IDE={stop,list:[],cat:'Allt',seen:[],busy:false};const s=X.trip.stops.find(s=>s.id===stop);
  sheet(s?'Idéer i '+s.name:'Fler ställen',`<form id="idF" class="idF"><input name="w" maxlength="200" placeholder="${s?'Sugen på något särskilt? T.ex. surf, barnvänligt':'T.ex. lugn ö, vandring, god mat'}" aria-label="Önskemål"><button class="btn">Hämta</button></form><div class="cats" id="idC"></div><div class="ideas" id="idL" aria-live="polite"></div>`);
