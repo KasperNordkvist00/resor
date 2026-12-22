@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Resa</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400..700&family=DM+Sans:wght@400;500;700&family=Caveat:wght@600&display=swap">
+<link rel="stylesheet" href="css/film.css"><link rel="stylesheet" href="css/ui.css"></head>
+<body class="film">
+<canvas id="map" role="img" aria-label="Satellitkarta som visar resan"></canvas>
+<p class="attr">Satellitbild © Esri, Maxar, Earthstar Geographics</p>
+
+<div class="top">
+<a class="pill" href="./" aria-label="Till mina resor">← Resor</a>
+<span class="brand" id="brand"></span>
+<span class="sp"></span>
+<button class="pill follow" id="folBtn" type="button" hidden>Följ resan</button>
+<button class="pill" id="shareBtn" type="button" hidden>Dela</button>
+<button class="pill" id="allBtn" type="button">Planen</button>
+<button class="pill" id="planBtn" type="button">Ändra</button>
+</div>
+
+<section class="leg" id="leg" aria-live="polite">
+<div class="row"><span class="ic" id="lIc"></span><div><p class="k" id="lKind"></p><h3 id="lTitle"></h3></div></div>
+<div class="facts" id="lFacts"></div>
+<p class="howto" id="lHow"></p>
+<div class="legsteps" id="lSteps"></div>
+</section>
+
+<div class="dim" id="dim"></div>
+<section class="scene" id="scene" aria-label="Bilder från stoppet">
+<div class="stage" id="stage"><p class="cap" id="sCap"></p><p class="cred" id="sCred"></p></div>
+<div class="thumbs" id="thumbs"></div>
+</section>
+<article class="card" id="card" aria-live="polite">
+<figure><img id="cImg" alt=""><figcaption><a id="cCred" target="_blank" rel="noopener"></a></figcaption></figure>
+<div class="body">
+<p class="eyebrow" id="cEye"></p>
+<p class="hand" id="cHand"></p>
+<h2 id="cTitle"></h2>
+<p class="lead" id="cLead"></p>
+<ul id="cMust"></ul>
+<p class="route" id="cRoute"></p>
+<button class="start cta" id="cPlan" type="button" hidden>Se hela rutten och planera om ▶</button>
+</div>
+</article>
+
+<div class="zc" aria-label="Zooma kartan"><button type="button" id="zIn" aria-label="Zooma in">+</button><button type="button" id="zOut" aria-label="Zooma ut">−</button><button type="button" id="zFit" aria-label="Visa hela rutten" title="Visa hela rutten">⤢</button></div>
+<aside class="planner" id="planner" aria-label="Planera resan"></aside>
+
+<nav class="ctrl" aria-label="Styr resan">
+<button type="button" id="prev" aria-label="Föregående stopp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+<button type="button" id="play" class="play" aria-label="Spela"><svg viewBox="0 0 24 24" fill="currentColor" id="playIc"><path d="M7 5v14l12-7z"/></svg></button>
+<button type="button" id="next" aria-label="Nästa stopp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+<div class="dots" id="dots"></div>
+<button type="button" class="speed" id="speed" aria-label="Tempo">Tempo: lugnt</button>
+</nav>
+
+<button class="chatBtn" id="chatBtn" type="button" hidden>Ändra med chatten</button>
+<section class="chat" id="chat" aria-label="Ändra resan med chatten"><header><h2>Vad vill ni ändra?</h2><button type="button" class="px" id="chatX" aria-label="Stäng chatten">×</button></header>
+<div class="msgs" id="msgs" aria-live="polite"></div>
+<form id="chatF"><textarea id="chatT" rows="1" maxlength="2000" placeholder="Två nätter till i Krabi" aria-label="Skriv din ändring"></textarea><button type="submit" id="chatS">Skicka</button></form></section>
+<div class="toast" id="toast" role="status"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="shIn"><header><h2 id="shT"></h2><button type="button" class="px" id="shX" aria-label="Stäng">×</button></header><div id="shB"></div></div></div>
+<div class="intro" id="intro"><img alt="" id="hero" hidden><div class="in"><p class="eyebrow" id="iDates">Laddar …</p><h1 id="iTitle"></h1><p id="iText"></p>
+<button class="start" id="start" type="button" hidden>Spela resan ▶</button>
+<div class="load"><i id="loadbar"></i></div><p class="loadtxt" id="loadtxt"></p>
+<a class="alt" href="#" id="introPlan" hidden>Ändra resan</a><div class="legend" id="legend"></div><p class="fine" id="iFine"></p></div></div>
+<script type="module" src="js/resa.js"></script></body></html>

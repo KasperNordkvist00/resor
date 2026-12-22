@@ -1,0 +1,10 @@
+import fs from 'fs';import assert from 'assert';import {runChat,TOOLS} from '../supabase/functions/chat/core.js';import {newTrip} from '../js/ops.js';
+assert.equal(fs.readFileSync(new URL('../js/ops.js',import.meta.url),'utf8'),fs.readFileSync(new URL('../supabase/functions/chat/ops.js',import.meta.url),'utf8'),'ops.js skiljer sig, kopiera om');
+const T=(...c)=>({stop_reason:'tool_use',usage:{input_tokens:1,output_tokens:1},content:c.map((x,i)=>({type:'tool_use',id:'t'+i+Math.random(),name:x[0],input:x[1]}))}),E=t=>({stop_reason:'end_turn',usage:{},content:[{type:'text',text:t}]});
+const get=async u=>u.includes('photon')?{features:[{properties:{name:'Tokyo',country:'Japan'},geometry:{coordinates:[139.76,35.68]}}]}:{query:{pages:{1:{index:1,title:'File:Tokyo view.jpg',imageinfo:[{mime:'image/jpeg',width:4000,height:2500,extmetadata:{Artist:{value:'<a>Anna</a>'}}}]}}}};
+const script=[T(['find_places',{queries:['Tokyo Japan']}],['find_photos',{queries:['Tokyo']}]),T(['add_stops',{stops:[{name:'Tokyo',lat:35.68,lon:139.76,nights:4,hand:'Hej',lead:'Stort',photos:[{file:'Tokyo view.jpg',by:'fel namn',caption:'Utsikt'},{file:'Fake.jpg',by:'x',caption:'y'}]}]}],['remove_stop',{stop:'paris'}],['save_wish',{wish:'Valutaomvandlare'}]),E('Klart, Tokyo är tillagt.')];
+const seenMsgs=[];const wishes=[];let i=0;const trip=newTrip({title:'Japan',start:'2027-04-01',end:'2027-04-15'});
+const o=await runChat({trip,history:[{role:'user',body:'hej'},{role:'assistant',body:'Hej!'}],message:'Lägg till Tokyo',callModel:async p=>{seenMsgs.push(structuredClone(p.messages));return script[i++]},get,onWish:async w=>wishes.push(w)});
+assert.equal(o.trip.stops[0].photos.length,1);assert.equal(o.trip.stops[0].photos[0][1],'Anna');assert.equal(trip.stops.length,0);assert.deepEqual(wishes,['Valutaomvandlare']);
+const last=seenMsgs[2].at(-1).content;assert(last[0].content.includes('Fake.jpg')&&last[1].is_error);assert.equal(o.text,'Klart, Tokyo är tillagt.');
+const p=await runChat({trip,message:'x',callModel:async()=>T(['update_trip',{title:'B'}]),get,onWish(){},maxTurns:2});assert(/fortsätt/.test(p.text)&&p.trip.title==='B');console.log('CHAT OK',TOOLS.length);

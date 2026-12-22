@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Våra resor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400..700&family=DM+Sans:wght@400;500;700&family=Caveat:wght@600&display=swap"><link rel="stylesheet" href="css/ui.css"></head>
+<body class="home">
+<main class="login" id="login" hidden><div class="lgIn"><h1>Våra resor</h1><p>Bygg din resa, se den som en film på kartan och följ med på andras.</p>
+<form id="lf"><label id="nameL" hidden>Namn<input name="name" autocomplete="name" maxlength="40"></label><label>E-post<input name="email" type="email" autocomplete="email" required></label><label>Lösenord<input name="pw" type="password" autocomplete="current-password" minlength="8" required></label><p class="err" id="lErr" role="alert"></p><button class="btn" id="lGo" type="submit">Logga in</button></form>
+<button class="link" id="lSw" type="button">Skapa ett konto</button><p class="mut">Glömt lösenordet? Hör av dig till den som bjöd in dig.</p></div></main>
+<div id="app" hidden><header class="bar"><h1>Våra resor</h1><button type="button" class="link" id="meBtn"></button></header>
+<p class="demo" id="demo" hidden>Provläge. Allt du gör sparas bara i den här webbläsaren, och chatten är inte påkopplad än.</p>
+<div class="tabs" role="tablist"><button role="tab" id="t1" aria-controls="list" type="button">Mina resor</button><button role="tab" id="t2" aria-controls="list" type="button">Följer</button><button class="btn new" id="newBtn" type="button">Ny resa</button></div>
+<div id="list" class="cards" role="tabpanel" aria-labelledby="t1"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="shIn"><header><h2 id="shT"></h2><button type="button" class="px" id="shX" aria-label="Stäng">×</button></header><div id="shB"></div></div></div>
+<script type="module" src="js/home.js"></script></body></html>
