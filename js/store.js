@@ -1,7 +1,7 @@
 // Allt som läses och sparas går hit. Samma funktioner i provläge (webbläsaren) och på riktigt (Supabase).
 import {SUPABASE_URL,SUPABASE_KEY} from './config.js';
 import {normalize,newTrip,apply} from './ops.js';
-export const DEMO=!SUPABASE_URL;
+export const DEMO=!SUPABASE_URL||/[?&]prov\b/.test(location.search)||(()=>{try{return sessionStorage.getItem('prov')==='1'}catch(e){return false}})();if(DEMO)try{sessionStorage.setItem('prov','1')}catch(e){}
 const T={'Invalid login credentials':'Fel e-post eller lösenord.','User already registered':'Det finns redan ett konto med den e-posten. Logga in i stället.','Email not confirmed':'Bekräfta e-posten först. Kolla inkorgen.'};
 const say=e=>{const m=e&&e.message||'';return new Error(T[m]||(/at least \d+ char/i.test(m)?'Lösenordet är för kort. Använd minst 8 tecken.':/fetch|network/i.test(m)?'Ingen kontakt med servern. Kolla nätet och försök igen.':/^[A-ZÅÄÖ][^{}]*[a-zåäö]/.test(m)&&/[åäö]|inte|kan/.test(m)?m:'Något gick fel. Försök igen.'))};
 async function real(){const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');const sb=createClient(SUPABASE_URL,SUPABASE_KEY);
