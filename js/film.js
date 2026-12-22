@@ -1,5 +1,5 @@
 // Filmen och planeraren. Bygger på Kaspers resesida; all resdata kommer utifrån.
-import {makeRouter,km,maxDays} from './route.js';
+import {makeRouter,km,maxDays,hm} from './route.js';
 import {apply} from './ops.js';
 export function startFilm(opt){
 let TRIP=opt.trip;const canEdit=()=>!!opt.canEdit;
@@ -92,7 +92,7 @@ function drawVeh(){if(!VEH)return;const M=MODES[VEH.m];const[x,y]=toPx(VEH.pos[0
  ctx.save();ctx.translate(x,y);if(M.ic==='plane')ctx.rotate(VEH.ang||0);ctx.translate(-13,-13);ctx.scale(26/24,26/24);ctx.fillStyle='#0E2A38';ICONP[M.ic].forEach(p=>ctx.fill(p));ctx.restore()}
 let TRAILS=[],LIVE=null,VEH=null,pinUpto=0;
 function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0A2230';ctx.fillRect(0,0,W,H);drawTiles();ctx.fillStyle=VIGN;ctx.fillRect(0,0,W,H);
- drawLabels();if(GHOST.length)for(const g of GHOST)drawLine(g,{w:1.2,line:'rgba(255,255,255,.5)',dash:[1.2,2.4]});for(const s of TRAILS)drawLine(segPts(s),MODES[s.m]);if(LIVE)drawLine(LIVE.pts,MODES[LIVE.m]);drawPins();drawPick();drawVeh()}
+ drawLabels();if(GHOST.length)for(const g of GHOST)drawLine(g,{w:1.2,line:'rgba(255,255,255,.5)',dash:[1.2,2.4]});const sel=PLANNER&&SEL?LEGS.find(l=>l&&l.key===SEL):null;if(sel)for(const s of sel)drawLine(segPts(s),{w:13,line:'rgba(255,255,255,.55)',dash:null});for(const s of TRAILS)drawLine(segPts(s),MODES[s.m]);if(LIVE)drawLine(LIVE.pts,MODES[LIVE.m]);drawPins();drawPick();drawVeh()}
 let lastEvict=0;function loop(now){if(dirty){dirty=false;draw()}if(now-lastEvict>2000){lastEvict=now;evict()}requestAnimationFrame(loop)}
 
 // ---------- camera ----------
@@ -207,11 +207,24 @@ function showWhole(anim){VEH=null;LIVE=null;allTrails();
  let pts=STOPS.filter(isMid).map(s=>s.ll);if(!pts.length)pts=STOPS.map(s=>s.ll);
  const c=camFor(pts.concat([[pts[0][0]+.8,pts[0][1]],[pts[pts.length-1][0]-.8,pts[pts.length-1][1]]]),7.5,false);prefetchCam(c,9);if(anim)animateCam(c,1100);else{Object.assign(cam,c);dirty=true}}
 function openPlanner(){USERCAM=false;token++;camAnim=null;setPlaying(false);clearTimeout(holdT);hideLeg();hideCard();hideScene();$('intro').classList.add('hide');PLANNER=true;document.body.classList.add('planning');$('planner').classList.add('show');renderPlanner();showWhole(true)}
-function closePlanner(){PLANNER=false;document.body.classList.remove('planning');$('planner').classList.remove('show');dirty=true}
+function closePlanner(){SEL=null;$('segPop').classList.remove('show');PLANNER=false;document.body.classList.remove('planning');$('planner').classList.remove('show');dirty=true}
 const OPEN=new Set();let PICK=false,PICKLL=null,FLASH='',RES=[],QT=null,LASTQ='';
 const stopOf=id=>TRIP.stops.find(s=>s.id===id);
 function nearestAfter(ll){let best='start',bd=1e9;for(let i=0;i<STOPS.length-1;i++){const a=STOPS[i],b=STOPS[i+1];if(a.id==='start')continue;const d=b.home?km(a.ll,ll):km(a.ll,ll)+km(ll,b.ll)-km(a.ll,b.ll);if(d<bd){bd=d;best=a.id}}return best}
-function segRow(key){const o=OPTS[key];if(!o)return '';return `<li class="pseg"><span class="pk">${esc(o.from)} → ${esc(o.to)}</span><div class="seg2">`+o.opts.map((x,i)=>{const s=legSum(x.legs);return `<button type="button" data-seg="${key}" data-v="${x.k||i}" class="${o.cur===i?'on':''}">${esc(x.ic)} ${esc(x.lb)} ${fh(s.h)}<small>${s.c?fk(s.c)+' '+forN():'–'}</small></button>`}).join('')+`</div></li>`}
+// ---------- en sträcka: tryck på den i listan eller på kartan ----------
+let SEL=null;const legIdx=key=>LEGS.findIndex(l=>l&&l.key===key);
+const segName=i=>STOPS[i-1].name+' → '+(STOPS[i].home?TRIP.to.name:STOPS[i].name);
+// delar utan egen restid (t.ex. en flerdagarssegling) skrivs ut i stället för att räknas som noll
+function segTime(ls){const h=legSum(ls).h,x=ls.filter(l=>!l.h&&l.t).map(l=>MODES[l.m].name.toLowerCase());return [h?'ca '+hm(h):'',x.length?(h?'plus ':'')+x.join(' och '):''].filter(Boolean).join(' ')}
+const segModes=ls=>[...new Set(ls.map(l=>MODES[l.m].name))].join(', ');
+function segRow(key){const i=legIdx(key);if(i<1)return '';const ls=LEGS[i],o=OPTS[key],open=SEL===key;
+ return `<li class="pseg ${open?'sel':''}" id="seg-${key.replace('>','-')}"><button type="button" class="sgh" data-leg="${key}" aria-expanded="${open}"><span><small>${esc(segName(i))}</small><b>${esc(segTime(ls))}</b></span><em>${esc(segModes(ls))}</em></button>`+
+ (open?`<ol class="sgl">${ls.map(l=>`<li><i style="background:${MODES[l.m].c}">${svgIc(MODES[l.m].ic)}</i><div><b>${esc(l.t||MODES[l.m].name)}</b><span>${esc([l.d,l.pr].filter(Boolean).join(' · '))}</span>${l.how?`<small>${esc(l.how)}</small>`:''}</div></li>`).join('')}</ol><p class="sgn">Ungefärlig restid. Väntan vid byten och incheckning kan tillkomma.</p>`:'')+
+ (o?`<div class="seg2">`+o.opts.map((x,i)=>{const s=legSum(x.legs);return `<button type="button" data-seg="${key}" data-v="${x.k||i}" class="${o.cur===i?'on':''}">${esc(x.ic)} ${esc(x.lb)} ${fh(s.h)}<small>${s.c?fk(s.c)+' '+forN():'–'}</small></button>`}).join('')+`</div>`:'')+`</li>`}
+function selectSeg(key,at){SEL=key;renderPlanner();dirty=true;const P=$('segPop');P.classList.remove('show');if(!key||!at)return;const i=legIdx(key),ls=LEGS[i];P.innerHTML=`<small>${esc(segName(i))}</small><b>${esc(segTime(ls))}</b><span>${esc(segModes(ls))}</span>`;P.classList.add('show');
+ const w=P.offsetWidth,h=P.offsetHeight;P.style.left=clamp(at[0]-w/2,8,innerWidth-w-8)+'px';P.style.top=(at[1]-h-16>64?at[1]-h-16:at[1]+18)+'px';const el=document.getElementById('seg-'+key.replace('>','-')),pl=$('planner');if(el)pl.scrollTo({top:pl.scrollTop+el.getBoundingClientRect().top-pl.getBoundingClientRect().top-pl.clientHeight*.25,behavior:'smooth'})}
+// närmaste sträcka inom ett fingertopps avstånd
+function segAt(x,y){let best=null,bd=18;LEGS.forEach(ls=>ls&&ls.forEach(l=>{const pts=segPts(l);let a=null;for(const q of pts){const b=toPx(q[0],q[1]);if(a){const dx=b[0]-a[0],dy=b[1]-a[1],k=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1),0,1),d=Math.hypot(x-a[0]-k*dx,y-a[1]-k*dy);if(d<bd){bd=d;best=ls.key}}a=b}}));return best}
 function actsHtml(s){const A=s.acts||[],on=A.filter(x=>x.on!==false).length;return `<details class="pa" data-oid="${s.id}" ${OPEN.has(s.id)?'open':''}><summary>Aktiviteter · ${on} av ${A.length} valda</summary>`+
  A.map((x,i)=>`<div class="pa1"><label class="pal"><input type="checkbox" data-act="${s.id}" data-i="${i}" ${x.on!==false?'checked':''}>${x.p?`<img class="at" src="${esc(fp(x.p[0],330))}" alt="" loading="lazy" onerror="this.remove()">`:''}<span>${esc(x.t)}</span></label><em>${x.kr?fk(x.kr):'gratis'}</em><button type="button" class="pdel" data-delact="${s.id}" data-j="${i}" aria-label="Ta bort ${esc(x.t)}">×</button></div>`).join('')+
  `${opt.onIdeas?`<button type="button" class="idea" data-idea="${s.id}">Få idéer i ${esc(s.name)}</button>`:''}<form class="padd" data-addact="${s.id}"><input name="t" maxlength="80" placeholder="Lägg till en aktivitet" aria-label="Ny aktivitet" required><input name="kr" type="number" min="0" step="50" placeholder="kr totalt" aria-label="Kostnad i kronor"><button type="submit">Lägg till</button></form></details>`}
@@ -242,7 +255,7 @@ function renderPlanner(){const T=ROUTE,over=T.max==null?0:T.days-T.max;const[hx,
  <p class="fine">Restider och priser är uppskattningar. Kolla alltid vid bokning.</p>`;
  const sc=$('planner').scrollTop;$('planner').innerHTML=h;$('planner').scrollTop=sc;
  $('planner').querySelectorAll('details.pa').forEach(d=>d.addEventListener('toggle',()=>{d.open?OPEN.add(d.dataset.oid):OPEN.delete(d.dataset.oid)}))}
-function refresh(keep){rebuild();cur=0;buildDots();updDots(-1);renderPlanner();if(keep||USERCAM)allTrails();else showWhole(true)}
+function refresh(keep){rebuild();$('segPop').classList.remove('show');cur=0;buildDots();updDots(-1);renderPlanner();if(keep||USERCAM)allTrails();else showWhole(true)}
 function replanQuiet(){if(PLANNER){rebuild();if(!$('planner').contains(document.activeElement)||!/INPUT|SELECT/.test(document.activeElement.tagName))renderPlanner();allTrails()}else if(!VEH){rebuild();trailsUpTo(cur);pinUpto=Math.min(pinUpto,STOPS.length-1);dirty=true}}
 // En ändring får inte göra resan längre än fram till hemresan
 function change(fn,keep){const before=TRIP,d0=ROUTE.days,t=JSON.parse(JSON.stringify(TRIP));try{TRIP=fn(t)||t;rebuild();if(ROUTE.max!=null&&ROUTE.days>ROUTE.max&&ROUTE.days>d0)throw new Error('Det ryms inte före hemresan. Ta bort en natt eller ett stopp först.')}
@@ -258,6 +271,7 @@ PE.addEventListener('input',e=>{if(e.target.id==='pSearch')search(e.target.value
 PE.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(b.id==='pClose'){closePlanner();jump(0);return}
  if(b.id==='pPlay'){closePlanner();setPlaying(true);jump(0);return}
+ if(D.leg){selectSeg(SEL===D.leg?null:D.leg);return}
  if('idea' in D){opt.onIdeas(D.idea||null);return}
  if(D.res){const r=RES[+D.res];if(r)chooseCand(r.name,r.ll);return}
  if(D.preset){const p=TRIP.presets[+D.preset];chooseCand(p[0],p[1]);return}
@@ -278,18 +292,18 @@ PE.addEventListener('change',e=>{const c=e.target;if(c.id==='pAfter'&&CAND){CAND
 // pan and zoom while planning
 const PT=new Map();let pinch=null,moved=false,USERCAM=false;
 function zoomAt(px,py,z){z=clamp(z,2,13);const S=scale(cam),wx=cam.x+(px-cam.fx*W)/S,wy=cam.y+(py-cam.fy*H)/S;cam.z=z;const S2=scale(cam);cam.x=wx-(px-cam.fx*W)/S2;cam.y=clamp(wy-(py-cam.fy*H)/S2,0.05,0.95);USERCAM=true;dirty=true}
-cv.addEventListener('pointerdown',e=>{if(!PLANNER)return;camAnim=null;try{cv.setPointerCapture(e.pointerId)}catch(_){}PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(PT.size===1)moved=false;if(PT.size===2){const[a,b]=[...PT.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:cam.z}}});
+cv.addEventListener('pointerdown',e=>{if(!PLANNER)return;$('segPop').classList.remove('show');camAnim=null;try{cv.setPointerCapture(e.pointerId)}catch(_){}PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(PT.size===1)moved=false;if(PT.size===2){const[a,b]=[...PT.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:cam.z}}});
 cv.addEventListener('pointermove',e=>{const p=PT.get(e.pointerId);if(!p||!PLANNER)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
  if(PT.size===1){if(Math.abs(dx)+Math.abs(dy)>0){const S=scale(cam);cam.x-=dx/S;cam.y=clamp(cam.y-dy/S,0.05,0.95);USERCAM=true;dirty=true}}
  else if(PT.size===2&&pinch){const[a,b]=[...PT.values()];const r=cv.getBoundingClientRect();zoomAt((a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top,pinch.z+Math.log2((Math.hypot(a.x-b.x,a.y-b.y)||1)/pinch.d));const S=scale(cam);cam.x-=dx/2/S;cam.y-=dy/2/S}
  if(Math.abs(dx)+Math.abs(dy)>2)moved=true});
 const ptEnd=e=>{PT.delete(e.pointerId);if(PT.size<2)pinch=null};
 cv.addEventListener('pointerup',ptEnd);cv.addEventListener('pointercancel',ptEnd);
-cv.addEventListener('wheel',e=>{if(!PLANNER)return;e.preventDefault();camAnim=null;const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,cam.z-e.deltaY*(e.ctrlKey?0.01:0.0022))},{passive:false});
+cv.addEventListener('wheel',e=>{if(!PLANNER)return;$('segPop').classList.remove('show');e.preventDefault();camAnim=null;const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,cam.z-e.deltaY*(e.ctrlKey?0.01:0.0022))},{passive:false});
 $('zIn').onclick=()=>{camAnim=null;zoomAt(W*(PLANNER&&!SMALL?0.65:0.5),SMALL?H*.2:H/2,cam.z+0.8)};
 $('zOut').onclick=()=>{camAnim=null;zoomAt(W*(PLANNER&&!SMALL?0.65:0.5),SMALL?H*.2:H/2,cam.z-0.8)};
 $('zFit').onclick=()=>{USERCAM=false;showWhole(true)};
-cv.addEventListener('click',e=>{if(!PLANNER||!PICK||moved)return;const r=cv.getBoundingClientRect(),S=scale(cam);const x=(e.clientX-r.left-cam.fx*W)/S+cam.x,y=(e.clientY-r.top-cam.fy*H)/S+cam.y;PICKLL=[Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,x*360-180];chooseCand('Eget ställe',PICKLL);PICK=true;dirty=true});
+cv.addEventListener('click',e=>{if(!PLANNER||moved)return;if(!PICK){const r=cv.getBoundingClientRect(),k=segAt(e.clientX-r.left,e.clientY-r.top);if(k||SEL)selectSeg(k,[e.clientX,e.clientY]);return}const r=cv.getBoundingClientRect(),S=scale(cam);const x=(e.clientX-r.left-cam.fx*W)/S+cam.x,y=(e.clientY-r.top-cam.fy*H)/S+cam.y;PICKLL=[Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,x*360-180];chooseCand('Eget ställe',PICKLL);PICK=true;dirty=true});
 
 $('planBtn').onclick=()=>PLANNER?closePlanner():openPlanner();
 $('cPlan').onclick=openPlanner;
